@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pluto FW/SW/HDL Workflow Summary</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f9fb;
+      --card: #ffffff;
+      --text: #1b2430;
+      --muted: #5f6b7a;
+      --accent: #2563eb;
+      --border: #d7dde5;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --chip: #e8eef9;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Inter", sans-serif;
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(120deg, #111827, #1f2937);
+      color: #f8fafc;
+      padding: 2.5rem 1.5rem 2rem;
+    }
+
+    header h1 {
+      margin: 0 0 0.5rem;
+      font-size: 2.1rem;
+    }
+
+    header p {
+      margin: 0;
+      color: #cbd5f5;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: -2.5rem auto 3rem;
+      padding: 0 1.5rem 2rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+      margin-bottom: 1.5rem;
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.4rem;
+    }
+
+    .subtle {
+      color: var(--muted);
+      margin-top: -0.5rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: var(--chip);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .command-block {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 12px;
+      padding: 1rem 1rem 1.2rem;
+      margin: 1rem 0;
+      overflow: hidden;
+    }
+
+    .command-block pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 0.92rem;
+    }
+
+    .command-block button {
+      position: absolute;
+      top: 0.9rem;
+      right: 0.9rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .command-block button.copied {
+      background: rgba(34, 197, 94, 0.3);
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .editable {
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 0.85rem;
+      background: #fbfcff;
+    }
+
+    .editable[contenteditable="true"]:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.3);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.6rem;
+      text-align: left;
+    }
+
+    th {
+      background: #eef2ff;
+    }
+
+    ul, ol {
+      margin-top: 0.5rem;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📘 Pluto FW/SW/HDL Workflow Summary</h1>
+    <p>Editable workflow cheatsheet with one-click command copy.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Goal, Scope, and Mental Model</h2>
+      <p class="subtle">High-level summary for quick recall.</p>
+      <div class="editable" contenteditable="true">
+        <p><strong>Mental model:</strong> <em>VM builds → VMShare moves → Windows flashes → WSL verifies &amp; runs.</em></p>
+        <p><strong>Scope:</strong> This notebook is a build/flash workflow guide (no installation steps).</p>
+        <p><strong>Golden rule:</strong> Flashing happens on <strong>Eject</strong>, not on copy.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Environment Roles</h2>
+      <div class="grid">
+        <div>
+          <span class="pill">VM (Ubuntu 20.04)</span>
+          <ul>
+            <li>ADI HDL development + Vivado</li>
+            <li>Builds plutosdr-fw, FPGA, DTB → <code>pluto.frm</code></li>
+            <li>JTAG / ILA debugging only</li>
+          </ul>
+          <p class="subtle">Never use this VM for GNU Radio, Python SDR, or runtime IIO tools.</p>
+        </div>
+        <div>
+          <span class="pill">Windows</span>
+          <ul>
+            <li>USB Mass storage + RNDIS</li>
+            <li>Flash firmware image</li>
+            <li>IIO Oscilloscope</li>
+            <li>Shared folder transfer</li>
+          </ul>
+          <p class="subtle">Shared folder: Windows <code>C:\VMShare</code> ↔ VM <code>/mnt/hgfs/VMShare</code>.</p>
+        </div>
+        <div>
+          <span class="pill">WSL (Ubuntu)</span>
+          <ul>
+            <li><code>iio_info</code>, <code>ssh root@192.168.2.1</code></li>
+            <li>GNU Radio / Python (pyadi-iio)</li>
+            <li>Runtime SDR experimentation</li>
+          </ul>
+          <p class="subtle">Connection method: <code>ip:192.168.2.1</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>HDL Trees (Always Edit the Primary)</h2>
+      <div class="editable" contenteditable="true">
+        <p><strong>Primary HDL tree (edit + build):</strong> <code>~/projects/hdl</code></p>
+        <p><strong>Embedded HDL tree (never edit):</strong> <code>~/projects/plutosdr-fw/hdl</code></p>
+        <p><strong>Rule:</strong> Always modify and build HDL in <code>~/projects/hdl</code>.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Build Workflow (VM)</h2>
+      <h3>Build FPGA bitstream</h3>
+      <div class="command-block" data-copy>
+        <button type="button">Copy</button>
+        <pre>cd ~/projects/hdl
+make -C projects/pluto</pre>
+      </div>
+
+      <h3>Locate generated FPGA artifacts</h3>
+      <div class="command-block" data-copy>
+        <button type="button">Copy</button>
+        <pre>find ~/projects/hdl -type f \( -name "*.bit" -o -name "*.ltx" \) | grep -i pluto</pre>
+      </div>
+      <p class="subtle">Expected outputs: <code>.bit</code> bitstream + optional <code>.ltx</code> ILA.</p>
+    </section>
+
+    <section class="card">
+      <h2>Firmware Build (Use HDL from ~/projects/hdl)</h2>
+      <p class="subtle">Use the explicit XSA file for deterministic builds.</p>
+      <div class="command-block" data-copy>
+        <button type="button">Copy</button>
+        <pre>cd ~/projects/plutosdr-fw
+make XSA_FILE=/home/prabhas/projects/hdl/projects/pluto/pluto.sdk/system_top.xsa \
+     2&gt;&amp;1 | tee build.log</pre>
+      </div>
+      <p><strong>Firmware output:</strong> <code>~/projects/plutosdr-fw/build/pluto.frm</code></p>
+    </section>
+
+    <section class="card">
+      <h2>Rebuild &amp; Flash Workflow</h2>
+      <ol>
+        <li>Build firmware (VM).</li>
+        <li>Copy <code>pluto.frm</code> to Windows shared folder.</li>
+        <li>Flash on Windows and eject the PLUTO drive.</li>
+      </ol>
+
+      <h3>Build firmware (VM)</h3>
+      <div class="command-block" data-copy>
+        <button type="button">Copy</button>
+        <pre>cd ~/projects/plutosdr-fw</pre>
+      </div>
+
+      <h3>Copy firmware to Windows (VM → shared folder)</h3>
+      <div class="command-block" data-copy>
+        <button type="button">Copy</button>
+        <pre>cp ~/projects/plutosdr-fw/build/pluto.frm ~/shared/VMShare/</pre>
+      </div>
+
+      <div class="editable" contenteditable="true">
+        <p><strong>Windows path:</strong> <code>C:\VMShare\pluto.frm</code></p>
+        <ol>
+          <li>Plug in Pluto → PLUTO drive appears.</li>
+          <li>Copy <code>pluto.frm</code> to the drive root.</li>
+          <li><strong>Right-click → Eject</strong>.</li>
+          <li>Watch rapid blue LED blinking.</li>
+          <li>Do not unplug.</li>
+          <li>Device reboots and drive reappears.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Verification</h2>
+      <div class="grid">
+        <div>
+          <h3>Quick (No tools)</h3>
+          <ul>
+            <li>Open HTML page on PLUTO drive.</li>
+            <li>Confirm firmware version.</li>
+            <li>FPGA tag check: <code>cd ~/projects/hdl &amp;&amp; git describe --tags --long --always --dirty</code></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Strong (WSL)</h3>
+          <div class="command-block" data-copy>
+            <button type="button">Copy</button>
+            <pre>iio_info -u ip:192.168.2.1 | head -n 30</pre>
+          </div>
+          <div class="command-block" data-copy>
+            <button type="button">Copy</button>
+            <pre>ssh root@192.168.2.1
+uname -a</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Rebuild Triggers</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Change type</th>
+            <th>Rebuild FW</th>
+            <th>Flash</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>HDL logic</td>
+            <td>Yes</td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <td>Device tree</td>
+            <td>Yes</td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <td>Kernel / rootfs</td>
+            <td>Yes</td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <td>Python / GNU Radio</td>
+            <td>No</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <td>Runtime tuning</td>
+            <td>No</td>
+            <td>No</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Debug vs Permanent Update</h2>
+      <div class="grid">
+        <div>
+          <h3>Temporary HDL debug</h3>
+          <ul>
+            <li>Program FPGA via JTAG</li>
+            <li>Use ILA</li>
+            <li>Changes lost on reboot</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Permanent update</h3>
+          <ul>
+            <li>Build <code>pluto.frm</code></li>
+            <li>Flash via PLUTO drive + Eject</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Recovery Rule</h2>
+      <div class="editable" contenteditable="true">
+        <p>If Pluto fails to boot after flashing, it enters DFU mode (recoverable). Reflash a known-good image. No hardware damage risk.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Minimal Rebuild Checklist</h2>
+      <div class="editable" contenteditable="true">
+        <ol>
+          <li>VM: build HDL (if changed).</li>
+          <li>VM: <code>HDL_DIR=~/projects/hdl make</code>.</li>
+          <li>VM: copy <code>pluto.frm</code> → <code>/mnt/hgfs/VMShare</code>.</li>
+          <li>Windows: copy to PLUTO → Eject.</li>
+          <li>LED: rapid blink → wait → auto reboot.</li>
+          <li>WSL: <code>iio_info -u ip:192.168.2.1</code>.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Git Workflow (ADI HDL Fork)</h2>
+      <p class="subtle">Summarized branch strategy and sync steps.</p>
+
+      <div class="editable" contenteditable="true">
+        <p><strong>Rules:</strong> never commit on <code>main</code>, always branch from <code>main</code>, keep experiments isolated.</p>
+        <p><strong>Mental model:</strong> <code>upstream/main</code> → truth, <code>origin/main</code> → mirror, <code>exp-*</code> → playground.</p>
+      </div>
+
+      <h3>Sync main with ADI upstream</h3>
+      <div class="command-block" data-copy>
+        <button type="button">Copy</button>
+        <pre>cd ~/projects/hdl
+git checkout main
+git fetch upstream
+git reset --hard upstream/main
+git push -f origin main</pre>
+      </div>
+
+      <h3>Create a new experiment branch</h3>
+      <div class="command-block" data-copy>
+        <button type="button">Copy</button>
+        <pre>cd ~/projects/hdl
+git checkout main
+git checkout -b exp-&lt;new-topic&gt;
+git push -u origin exp-&lt;new-topic&gt;</pre>
+      </div>
+
+      <h3>Day-to-day workflow</h3>
+      <div class="command-block" data-copy>
+        <button type="button">Copy</button>
+        <pre>git status
+git add -A
+git commit -m "&lt;clear message&gt;"
+git push</pre>
+      </div>
+
+      <h3>Rebase experiment branch on updated main</h3>
+      <div class="command-block" data-copy>
+        <button type="button">Copy</button>
+        <pre>git checkout main
+git fetch upstream
+git reset --hard upstream/main
+git push -f origin main
+
+git checkout exp-ila-pluto
+git rebase main
+
+# resolve conflicts
+git add &lt;fixed-files&gt;
+git rebase --continue
+git push --force-with-lease</pre>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Editing Notes</h2>
+      <div class="editable" contenteditable="true">
+        <p>Add team-specific notes, IP addresses, or variant build steps here. This block is editable directly in the browser.</p>
+      </div>
+    </section>
+
+    <p class="footer">Tip: Click inside any dashed box to edit. Use Copy buttons to grab commands quickly.</p>
+  </main>
+
+  <script>
+    document.querySelectorAll('[data-copy]').forEach((block) => {
+      const button = block.querySelector('button');
+      const code = block.querySelector('pre');
+      if (!button || !code) return;
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code.innerText.trim());
+          button.textContent = 'Copied';
+          button.classList.add('copied');
+          setTimeout(() => {
+            button.textContent = 'Copy';
+            button.classList.remove('copied');
+          }, 1500);
+        } catch (error) {
+          button.textContent = 'Failed';
+          setTimeout(() => {
+            button.textContent = 'Copy';
+          }, 1500);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
